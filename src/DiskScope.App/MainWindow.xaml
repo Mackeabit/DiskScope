@@ -1,0 +1,262 @@
+<Window x:Class="DiskScope.App.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:DiskScope.App"
+    xmlns:canvas="using:Microsoft.Graphics.Canvas.UI.Xaml"
+    Title="DiskScope">
+    <Grid x:Name="Root" RequestedTheme="Dark" Background="{ThemeResource ShellBrush}" KeyDown="OnRootKeyDown" SizeChanged="OnRootSizeChanged">
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition x:Name="TreeColumn" Width="228" />
+            <ColumnDefinition Width="*" />
+        </Grid.ColumnDefinitions>
+
+        <Border x:Name="TreePane" Background="{ThemeResource SidebarBrush}" BorderBrush="{ThemeResource StrokeBrush}" BorderThickness="0,0,1,0">
+            <Grid Padding="14,24,14,16" RowSpacing="16">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="*" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" />
+                </Grid.RowDefinitions>
+                <Grid ColumnSpacing="10" Margin="8,0,0,16">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="32" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                    <Image Source="Assets/DiskScope.png" Width="32" Height="32" AutomationProperties.AccessibilityView="Raw" />
+                    <StackPanel Grid.Column="1" Spacing="2">
+                        <TextBlock Text="DiskScope" FontSize="18" FontWeight="SemiBold" />
+                        <TextBlock Text="저장 공간 탐색기" Style="{StaticResource CaptionStyle}" />
+                    </StackPanel>
+                </Grid>
+                <Grid Grid.Row="1" Margin="10,0" ColumnSpacing="8">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                    <Path Data="M1,5 L1,1 L6,1 L8,3 L16,3 L16,13 L1,13 Z M1,5 L16,5" Stroke="{ThemeResource MutedInkBrush}" StrokeThickness="1.2" StrokeLineJoin="Round" Stretch="Uniform" Width="14" Height="13" />
+                    <TextBlock Grid.Column="1" Text="폴더 탐색" FontSize="12" FontWeight="SemiBold" Foreground="{ThemeResource MutedInkBrush}" />
+                </Grid>
+                <Grid Grid.Row="2">
+                    <TextBlock x:Name="TreeWelcome" Text="스캔한 폴더가&#x0a;여기에 표시됩니다." Margin="10,4" LineHeight="21" Style="{StaticResource CaptionStyle}" />
+                    <ListView x:Name="Folders" IsItemClickEnabled="True" ItemClick="OnFolderClick" SelectionMode="Single" ContextRequested="OnListContextRequested"
+                        ItemContainerStyle="{StaticResource ExplorerItemStyle}" AutomationProperties.Name="폴더 트리">
+                        <ListView.ItemTemplate>
+                            <DataTemplate x:DataType="local:FolderRow">
+                                <Grid ColumnSpacing="7" Margin="{x:Bind Indent}" ToolTipService.ToolTip="{x:Bind Name}" AutomationProperties.Name="{x:Bind Name}">
+                                    <Grid.ColumnDefinitions><ColumnDefinition Width="22" /><ColumnDefinition Width="14" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                                    <Button Tag="{x:Bind Id}" Click="OnToggleFolder" Padding="3" MinWidth="20" MinHeight="28" AutomationProperties.Name="하위 폴더 펼치기 또는 접기">
+                                        <FontIcon Glyph="{x:Bind Toggle}" FontFamily="Segoe MDL2 Assets" FontSize="9" />
+                                    </Button>
+                                    <Path Grid.Column="1" Data="M1,5 L1,1 L6,1 L8,3 L16,3 L16,13 L1,13 Z M1,5 L16,5" Stroke="{ThemeResource MutedInkBrush}" StrokeThickness="1.2" StrokeLineJoin="Round" Stretch="Uniform" Width="14" Height="13" />
+                                    <TextBlock Grid.Column="2" Text="{x:Bind Name}" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" />
+                                </Grid>
+                            </DataTemplate>
+                        </ListView.ItemTemplate>
+                    </ListView>
+                </Grid>
+                <Grid x:Name="TreePager" Grid.Row="3" Visibility="Collapsed">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                    <Button Click="OnPreviousTreePage" IsEnabled="{x:Bind Model.HasResults, Mode=OneWay}" AutomationProperties.Name="이전 폴더 페이지" ToolTipService.ToolTip="이전 폴더 페이지"><FontIcon Glyph="&#xE76B;" FontFamily="Segoe MDL2 Assets" FontSize="11" /></Button>
+                    <TextBlock x:Name="TreePage" Grid.Column="1" Text="—" VerticalAlignment="Center" HorizontalAlignment="Center" Style="{StaticResource CaptionStyle}" />
+                    <Button Grid.Column="2" Click="OnNextTreePage" IsEnabled="{x:Bind Model.HasResults, Mode=OneWay}" AutomationProperties.Name="다음 폴더 페이지" ToolTipService.ToolTip="다음 폴더 페이지"><FontIcon Glyph="&#xE76C;" FontFamily="Segoe MDL2 Assets" FontSize="11" /></Button>
+                </Grid>
+                <Border Grid.Row="4" BorderBrush="{ThemeResource StrokeBrush}" BorderThickness="0,1,0,0" Padding="10,16,8,0">
+                    <StackPanel Spacing="7">
+                        <StackPanel Orientation="Horizontal" Spacing="7">
+                            <FontIcon Glyph="&#xE72E;" FontFamily="Segoe MDL2 Assets" FontSize="11" Foreground="{ThemeResource AccentBrush}" />
+                            <TextBlock Text="읽기 전용" FontSize="11" FontWeight="SemiBold" Foreground="{ThemeResource AccentBrush}" />
+                        </StackPanel>
+                        <TextBlock Text="파일을 변경하지 않습니다." Style="{StaticResource CaptionStyle}" TextWrapping="Wrap" />
+                    </StackPanel>
+                </Border>
+            </Grid>
+        </Border>
+
+        <ScrollViewer x:Name="MainScroll" Grid.Column="1" VerticalScrollBarVisibility="Auto" VerticalScrollMode="Auto"
+            HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled" SizeChanged="OnMainScrollSizeChanged">
+        <Grid x:Name="MainPane" Padding="28,22,28,16" RowSpacing="12">
+            <Grid.RowDefinitions>
+                <RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="*" /><RowDefinition Height="Auto" />
+            </Grid.RowDefinitions>
+            <Grid x:Name="HeaderPanel" ColumnSpacing="12">
+                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                <StackPanel Spacing="4">
+                    <TextBlock Text="저장 공간" FontSize="25" FontWeight="SemiBold" />
+                    <TextBlock Text="드라이브와 폴더의 사용량을 살펴보세요." FontSize="12" Foreground="{ThemeResource MutedInkBrush}" />
+                </StackPanel>
+                <Border Grid.Column="1" Background="{ThemeResource InsetBrush}" CornerRadius="7" Padding="10,6" VerticalAlignment="Top">
+                    <TextBlock Text="로컬 저장소" Style="{StaticResource CaptionStyle}" />
+                </Border>
+            </Grid>
+
+            <Border Grid.Row="1" Background="{ThemeResource SurfaceBrush}" BorderBrush="{ThemeResource StrokeBrush}" BorderThickness="1" CornerRadius="12" Padding="7">
+                <Grid ColumnSpacing="6">
+                    <Grid.ColumnDefinitions><ColumnDefinition x:Name="DriveColumn" Width="116" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                    <ComboBox x:Name="Drives" PlaceholderText="드라이브" HorizontalAlignment="Stretch" SelectionChanged="OnDriveSelected" IsEnabled="{x:Bind Model.CanScan, Mode=OneWay}" AutomationProperties.Name="드라이브 선택" />
+                    <TextBox x:Name="PathBox" Grid.Column="1" PlaceholderText="스캔할 폴더 경로 · Ctrl+L" Background="Transparent" BorderBrush="Transparent" IsEnabled="{x:Bind Model.CanScan, Mode=OneWay}" AutomationProperties.Name="스캔 폴더 경로" KeyDown="OnPathKeyDown" />
+                    <Button Grid.Column="2" Click="OnChooseFolder" IsEnabled="{x:Bind Model.CanScan, Mode=OneWay}" AutomationProperties.Name="폴더 선택" ToolTipService.ToolTip="폴더 선택" Padding="10">
+                        <Path Data="M1,5 L1,1 L6,1 L8,3 L16,3 L16,13 L1,13 Z M1,5 L16,5" Stroke="{ThemeResource InkBrush}" StrokeThickness="1.2" StrokeLineJoin="Round" Stretch="Uniform" Width="17" Height="16" />
+                    </Button>
+                    <Button x:Name="ScanButton" Grid.Column="3" Content="{x:Bind Model.ScanAction, Mode=OneWay}" ToolTipService.ToolTip="입력한 경로를 새로 스캔 · F5" Style="{StaticResource PrimaryButtonStyle}" Click="OnStartScan" IsEnabled="{x:Bind Model.CanScan, Mode=OneWay}" />
+                    <Button x:Name="CancelButton" Grid.Column="4" Content="취소" Click="OnCancelScan" IsEnabled="{x:Bind Model.IsScanning, Mode=OneWay}" />
+                </Grid>
+            </Border>
+
+            <Border x:Name="StatsCard" Grid.Row="2" Background="{ThemeResource SurfaceBrush}" BorderBrush="{ThemeResource StrokeBrush}" BorderThickness="1" CornerRadius="14" Padding="20,14">
+                <Grid x:Name="StatsGrid" ColumnSpacing="22" RowSpacing="12">
+                    <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="*" /><ColumnDefinition x:Name="CoverageColumn" Width="1.15*" /></Grid.ColumnDefinitions>
+                    <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                    <StackPanel Spacing="6" ToolTipService.ToolTip="하드링크를 포함해 파일 이름마다 데이터 길이를 더합니다.">
+                        <TextBlock Text="논리 크기" FontSize="12" Foreground="{ThemeResource MutedInkBrush}" />
+                        <TextBlock x:Name="LogicalText" Text="{x:Bind Model.Logical, Mode=OneWay}" FontSize="28" FontWeight="SemiBold" TextWrapping="Wrap" />
+                        <TextBlock Text="파일 이름별 합계" Style="{StaticResource CaptionStyle}" />
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Spacing="6" ToolTipService.ToolTip="같은 파일 ID의 할당 공간을 한 번만 계산합니다. 삭제 시 확보되는 용량과는 다릅니다.">
+                        <TextBlock Text="고유 할당" FontSize="12" Foreground="{ThemeResource MutedInkBrush}" />
+                        <TextBlock x:Name="AllocatedText" Text="{x:Bind Model.Allocated, Mode=OneWay}" FontSize="28" FontWeight="SemiBold" TextWrapping="Wrap" />
+                        <TextBlock Text="하드링크 중복 제외" Style="{StaticResource CaptionStyle}" />
+                    </StackPanel>
+                    <StackPanel x:Name="CoveragePanel" Grid.Column="2" Spacing="7" ToolTipService.ToolTip="미확인은 접근 거부·제외·변경 등으로 크기를 확정하지 못한 부분입니다. 목록 범위의 문제 항목에서 확인하세요.">
+                        <TextBlock Text="스캔 범위" FontSize="12" Foreground="{ThemeResource MutedInkBrush}" />
+                        <TextBlock x:Name="CoverageText" Text="{x:Bind Model.Coverage, Mode=OneWay}" FontSize="22" FontWeight="SemiBold" TextWrapping="Wrap" />
+                        <TextBlock Text="{x:Bind Model.Summary, Mode=OneWay}" Style="{StaticResource CaptionStyle}" TextWrapping="Wrap" />
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <Grid Grid.Row="3" RowSpacing="5" Margin="2,0">
+                <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                <ProgressBar x:Name="Progress" IsIndeterminate="{x:Bind Model.ProgressIndeterminate, Mode=OneWay}" Value="{x:Bind Model.ProgressValue, Mode=OneWay}" Maximum="100" MinHeight="3" Height="3" Foreground="{ThemeResource AccentBrush}" Background="{ThemeResource StrokeBrush}" />
+                <TextBlock Grid.Row="1" Text="{x:Bind Model.Status, Mode=OneWay}" FontSize="12" AutomationProperties.LiveSetting="Polite" TextTrimming="CharacterEllipsis" ToolTipService.ToolTip="{x:Bind Model.Status, Mode=OneWay}" />
+                <TextBlock Grid.Row="2" Text="{x:Bind Model.Volume, Mode=OneWay}" Style="{StaticResource CaptionStyle}" TextTrimming="CharacterEllipsis" ToolTipService.ToolTip="{x:Bind Model.Volume, Mode=OneWay}" />
+                <TextBlock x:Name="SnapshotNoticeText" Grid.Row="3" Text="{x:Bind Model.SnapshotNotice, Mode=OneWay}" Style="{StaticResource CaptionStyle}" TextWrapping="Wrap" />
+            </Grid>
+
+            <Border Grid.Row="4" Background="{ThemeResource SurfaceBrush}" BorderBrush="{ThemeResource StrokeBrush}" BorderThickness="1" CornerRadius="14">
+                <Grid RowSpacing="12" Padding="16,10,16,12">
+                    <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /><RowDefinition Height="*" /><RowDefinition Height="Auto" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                    <Grid ColumnSpacing="8">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                        <Button Click="OnUp" AutomationProperties.Name="상위 폴더로 이동" ToolTipService.ToolTip="상위 폴더 · Alt+↑ · Backspace" IsEnabled="{x:Bind Model.HasResults, Mode=OneWay}" Padding="8">
+                            <FontIcon Glyph="&#xE74A;" FontFamily="Segoe MDL2 Assets" FontSize="13" />
+                        </Button>
+                        <TextBlock x:Name="PathPlaceholder" Grid.Column="1" Text="{x:Bind Model.CurrentPath, Mode=OneWay}" FontSize="12" VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Style="{StaticResource CaptionStyle}" />
+                        <BreadcrumbBar x:Name="Crumbs" Grid.Column="1" VerticalAlignment="Center" FontSize="12" ItemClicked="OnCrumbClicked" Visibility="Collapsed"
+                            AutomationProperties.Name="현재 폴더 경로" ToolTipService.ToolTip="{x:Bind Model.CurrentPath, Mode=OneWay}" />
+                        <Button Grid.Column="2" Content="탐색기에서 열기" ToolTipService.ToolTip="선택한 폴더는 열고 파일은 위치에서 선택합니다. 선택이 없으면 현재 폴더를 엽니다." Click="OnReveal" IsEnabled="{x:Bind Model.HasResults, Mode=OneWay}" />
+                    </Grid>
+                    <Grid x:Name="FilterBar" Grid.Row="1" ColumnSpacing="8" Visibility="Collapsed">
+                        <Grid.ColumnDefinitions><ColumnDefinition x:Name="ScopeColumn" Width="126" /><ColumnDefinition Width="*" /><ColumnDefinition x:Name="ExtensionColumn" Width="98" /><ColumnDefinition x:Name="MetricColumn" Width="146" /></Grid.ColumnDefinitions>
+                        <ComboBox x:Name="ScopeChoice" IsEnabled="{x:Bind Model.HasResults, Mode=OneWay}" SelectedIndex="0" SelectionChanged="OnFilterChanged" HorizontalAlignment="Stretch" AutomationProperties.Name="목록 범위">
+                            <ComboBoxItem Content="현재 폴더" /><ComboBoxItem Content="큰 파일 전체" /><ComboBoxItem Content="큰 폴더 전체" /><ComboBoxItem Content="문제 항목" />
+                        </ComboBox>
+                        <Grid Grid.Column="1">
+                            <TextBox x:Name="Search" IsEnabled="{x:Bind Model.HasResults, Mode=OneWay}" Padding="33,8,10,8" PlaceholderText="이름으로 검색 · Ctrl+F" TextChanged="OnSearchChanged" AutomationProperties.Name="파일 이름 검색" ToolTipService.ToolTip="현재 폴더와 하위 폴더에서 이름으로 검색 · Ctrl+F" />
+                            <FontIcon Glyph="&#xE721;" FontFamily="Segoe MDL2 Assets" FontSize="12" Foreground="{ThemeResource MutedInkBrush}" HorizontalAlignment="Left" Margin="11,0,0,0" IsHitTestVisible="False" />
+                        </Grid>
+                        <TextBox x:Name="Extension" Grid.Column="2" IsEnabled="{x:Bind Model.HasResults, Mode=OneWay}" PlaceholderText="확장자" TextChanged="OnSearchChanged" AutomationProperties.Name="확장자 필터" ToolTipService.ToolTip="확장자로 필터 · 예: .zip" />
+                        <ComboBox x:Name="MetricChoice" Grid.Column="3" IsEnabled="{x:Bind Model.HasResults, Mode=OneWay}" SelectedIndex="0" SelectionChanged="OnFilterChanged" HorizontalAlignment="Stretch" AutomationProperties.Name="크기 기준">
+                            <ComboBoxItem Content="고유 할당 기준" /><ComboBoxItem Content="논리 크기 기준" />
+                        </ComboBox>
+                    </Grid>
+
+                    <ScrollViewer x:Name="WelcomePanel" Grid.Row="2" VerticalScrollBarVisibility="Auto" HorizontalScrollMode="Disabled" HorizontalScrollBarVisibility="Disabled">
+                        <StackPanel Spacing="12" MaxWidth="720" HorizontalAlignment="Center" VerticalAlignment="Center" Margin="12,14">
+                            <Border x:Name="WelcomeIcon" Width="60" Height="60" Background="{ThemeResource AccentSoftBrush}" CornerRadius="18" HorizontalAlignment="Center" Margin="0,0,0,4">
+                                <FontIcon Glyph="&#xEDA2;" FontFamily="Segoe MDL2 Assets" FontSize="26" Foreground="{ThemeResource AccentBrush}" />
+                            </Border>
+                            <TextBlock x:Name="WelcomeTitle" Text="저장 공간을 한눈에" FontSize="21" FontWeight="SemiBold" TextAlignment="Center" />
+                            <TextBlock x:Name="WelcomeDescription" Text="위에서 드라이브나 폴더를 선택하고&#x0a;스캔을 시작해 보세요." Foreground="{ThemeResource MutedInkBrush}" TextAlignment="Center" TextWrapping="Wrap" LineHeight="22" />
+                            <TextBlock x:Name="WelcomeNote" Text="일반 권한으로, 파일 내용은 읽지 않습니다." Style="{StaticResource CaptionStyle}" TextAlignment="Center" TextWrapping="Wrap" />
+                            <ItemsRepeater x:Name="DriveCards" Margin="0,10,0,0" HorizontalAlignment="Center" MinWidth="240">
+                                <ItemsRepeater.Layout>
+                                    <UniformGridLayout MinItemWidth="232" MinItemHeight="96" MinColumnSpacing="10" MinRowSpacing="10" ItemsStretch="Fill" MaximumRowsOrColumns="3" />
+                                </ItemsRepeater.Layout>
+                                <ItemsRepeater.ItemTemplate>
+                                    <DataTemplate x:DataType="local:DriveCard">
+                                        <Button Click="OnDriveCardClick" Tag="{x:Bind DriveRoot}" HorizontalAlignment="Stretch" VerticalAlignment="Stretch" HorizontalContentAlignment="Stretch"
+                                            Padding="14,12" Background="{ThemeResource InsetBrush}" BorderBrush="{ThemeResource StrokeBrush}" BorderThickness="1" CornerRadius="10"
+                                            AutomationProperties.Name="{x:Bind AccessibleName}" ToolTipService.ToolTip="이 드라이브 전체를 스캔합니다.">
+                                            <StackPanel Spacing="8">
+                                                <Grid ColumnSpacing="8">
+                                                    <Grid.ColumnDefinitions><ColumnDefinition Width="Auto" /><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                                                    <FontIcon Glyph="&#xEDA2;" FontFamily="Segoe MDL2 Assets" FontSize="14" Foreground="{ThemeResource AccentBrush}" />
+                                                    <TextBlock Grid.Column="1" Text="{x:Bind Title}" FontWeight="SemiBold" TextTrimming="CharacterEllipsis" />
+                                                    <TextBlock Grid.Column="2" Text="{x:Bind FileSystem}" Style="{StaticResource CaptionStyle}" VerticalAlignment="Center" />
+                                                </Grid>
+                                                <Grid Height="6" CornerRadius="3" Background="{ThemeResource StrokeBrush}">
+                                                    <Grid.ColumnDefinitions><ColumnDefinition Width="{x:Bind UsedWidth}" /><ColumnDefinition Width="{x:Bind FreeWidth}" /></Grid.ColumnDefinitions>
+                                                    <Border CornerRadius="3" Background="{ThemeResource AccentBrush}" />
+                                                </Grid>
+                                                <TextBlock Text="{x:Bind Usage}" Style="{StaticResource CaptionStyle}" TextTrimming="CharacterEllipsis" />
+                                            </StackPanel>
+                                        </Button>
+                                    </DataTemplate>
+                                </ItemsRepeater.ItemTemplate>
+                            </ItemsRepeater>
+                        </StackPanel>
+                    </ScrollViewer>
+                    <Grid x:Name="ResultsPane" Grid.Row="2" ColumnSpacing="18" Visibility="Collapsed">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="1.12*" /><ColumnDefinition x:Name="MapColumn" Width="*" /></Grid.ColumnDefinitions>
+                        <Grid RowSpacing="6">
+                            <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /></Grid.RowDefinitions>
+                            <Grid Padding="10,6" ColumnSpacing="10">
+                                <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="64" /><ColumnDefinition Width="100" /><ColumnDefinition Width="105" /></Grid.ColumnDefinitions>
+                                <TextBlock Text="이름" Style="{StaticResource CaptionStyle}" />
+                                <TextBlock Grid.Column="1" Text="비율" HorizontalAlignment="Right" Style="{StaticResource CaptionStyle}" ToolTipService.ToolTip="현재 폴더 합계에서 차지하는 비율 · 크기 기준을 따릅니다." />
+                                <TextBlock Grid.Column="2" Text="논리 크기" HorizontalAlignment="Right" Style="{StaticResource CaptionStyle}" />
+                                <TextBlock Grid.Column="3" Text="고유 할당" HorizontalAlignment="Right" Style="{StaticResource CaptionStyle}" />
+                            </Grid>
+                            <ListView x:Name="Entries" Grid.Row="1" SelectionChanged="OnEntrySelection" DoubleTapped="OnEntryDoubleTapped" KeyDown="OnEntryKeyDown" ContextRequested="OnListContextRequested" AutomationProperties.Name="파일과 폴더 용량 목록" SelectionMode="Single" ItemContainerStyle="{StaticResource ExplorerItemStyle}">
+                                <ListView.ItemTemplate>
+                                    <DataTemplate x:DataType="local:EntryRow">
+                                        <Grid Padding="0,8" ColumnSpacing="10" AutomationProperties.Name="{x:Bind AccessibleName}" ToolTipService.ToolTip="{x:Bind FullPath}">
+                                            <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="64" /><ColumnDefinition Width="100" /><ColumnDefinition Width="105" /></Grid.ColumnDefinitions>
+                                            <Grid ColumnSpacing="9">
+                                                <Grid.ColumnDefinitions><ColumnDefinition Width="26" /><ColumnDefinition Width="*" /></Grid.ColumnDefinitions>
+                                                <Border Background="{ThemeResource InsetBrush}" CornerRadius="7" Width="26" Height="30" VerticalAlignment="Center">
+                                                    <Grid>
+                                                        <Path Visibility="{x:Bind FolderIconVisibility}" Data="M1,5 L1,1 L6,1 L8,3 L16,3 L16,13 L1,13 Z M1,5 L16,5" Stroke="{ThemeResource AccentBrush}" StrokeThickness="1.2" StrokeLineJoin="Round" Stretch="Uniform" Width="14" Height="14" />
+                                                        <Path Visibility="{x:Bind FileIconVisibility}" Data="M3,1 L10,1 L14,5 L14,15 L3,15 Z M10,1 L10,5 L14,5" Stroke="{ThemeResource AccentBrush}" StrokeThickness="1.2" StrokeLineJoin="Round" Stretch="Uniform" Width="14" Height="14" />
+                                                    </Grid>
+                                                </Border>
+                                                <StackPanel Grid.Column="1" Spacing="4" VerticalAlignment="Center">
+                                                    <TextBlock Text="{x:Bind Name}" FontSize="12" TextTrimming="CharacterEllipsis" />
+                                                    <TextBlock Text="{x:Bind Note}" FontSize="10" Foreground="{ThemeResource MutedInkBrush}" TextTrimming="CharacterEllipsis" />
+                                                </StackPanel>
+                                            </Grid>
+                                            <StackPanel Grid.Column="1" Spacing="5" VerticalAlignment="Center">
+                                                <TextBlock Text="{x:Bind ShareText}" FontSize="11" HorizontalAlignment="Right" Foreground="{ThemeResource MutedInkBrush}" />
+                                                <Grid Height="4" CornerRadius="2" Background="{ThemeResource StrokeBrush}">
+                                                    <Grid.ColumnDefinitions><ColumnDefinition Width="{x:Bind ShareWidth}" /><ColumnDefinition Width="{x:Bind RestWidth}" /></Grid.ColumnDefinitions>
+                                                    <Border CornerRadius="2" Background="{ThemeResource AccentBrush}" />
+                                                </Grid>
+                                            </StackPanel>
+                                            <TextBlock Grid.Column="2" Text="{x:Bind Logical}" TextAlignment="Right" TextWrapping="Wrap" VerticalAlignment="Center" FontSize="11" ToolTipService.ToolTip="{x:Bind Logical}" />
+                                            <TextBlock Grid.Column="3" Text="{x:Bind Allocated}" TextAlignment="Right" TextWrapping="Wrap" VerticalAlignment="Center" FontSize="11" FontWeight="SemiBold" ToolTipService.ToolTip="{x:Bind Allocated}" />
+                                        </Grid>
+                                    </DataTemplate>
+                                </ListView.ItemTemplate>
+                            </ListView>
+                        </Grid>
+                        <Grid x:Name="MapPane" Grid.Column="1" RowSpacing="8">
+                            <Grid.RowDefinitions><RowDefinition Height="Auto" /><RowDefinition Height="*" /><RowDefinition Height="Auto" /></Grid.RowDefinitions>
+                            <TextBlock Text="공간 분포" FontSize="12" FontWeight="SemiBold" Margin="2,5,0,0" />
+                            <Border Grid.Row="1" Background="{ThemeResource InsetBrush}" CornerRadius="10" Padding="4">
+                                <canvas:CanvasControl x:Name="Map" Draw="OnDraw" CreateResources="OnCreateResources" SizeChanged="OnMapSizeChanged" PointerPressed="OnMapPointerPressed" PointerMoved="OnMapPointerMoved" PointerExited="OnMapPointerExited" DoubleTapped="OnMapDoubleTapped" ContextRequested="OnMapContextRequested" AutomationProperties.Name="트리맵. 같은 항목을 왼쪽 목록에서 키보드로 탐색할 수 있습니다." />
+                            </Border>
+                            <TextBlock Grid.Row="2" Text="{x:Bind Model.MapHint, Mode=OneWay}" Style="{StaticResource CaptionStyle}" TextTrimming="CharacterEllipsis" ToolTipService.ToolTip="작은 항목은 묶어 표시합니다. 전체 항목은 목록에서 확인하세요." />
+                        </Grid>
+                    </Grid>
+                    <Grid x:Name="PagerBar" Grid.Row="3" Visibility="Collapsed">
+                        <Grid.ColumnDefinitions><ColumnDefinition Width="*" /><ColumnDefinition Width="Auto" /></Grid.ColumnDefinitions>
+                        <TextBlock Text="{x:Bind Model.Page, Mode=OneWay}" VerticalAlignment="Center" Style="{StaticResource CaptionStyle}" />
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4">
+                            <Button Click="OnPreviousPage" IsEnabled="{x:Bind Model.HasResults, Mode=OneWay}" AutomationProperties.Name="이전 페이지" ToolTipService.ToolTip="이전 페이지"><FontIcon Glyph="&#xE76B;" FontFamily="Segoe MDL2 Assets" FontSize="11" /></Button>
+                            <Button Click="OnNextPage" IsEnabled="{x:Bind Model.HasResults, Mode=OneWay}" AutomationProperties.Name="다음 페이지" ToolTipService.ToolTip="다음 페이지"><FontIcon Glyph="&#xE76C;" FontFamily="Segoe MDL2 Assets" FontSize="11" /></Button>
+                        </StackPanel>
+                    </Grid>
+                    <Border x:Name="DetailsPanel" Grid.Row="4" Visibility="Collapsed" Background="{ThemeResource InsetBrush}" CornerRadius="9" Padding="12,10">
+                        <ScrollViewer MaxHeight="76" VerticalScrollBarVisibility="Auto">
+                            <TextBlock Text="{x:Bind Model.Selection, Mode=OneWay}" Foreground="{ThemeResource MutedInkBrush}" IsTextSelectionEnabled="True" TextWrapping="Wrap" FontSize="11" LineHeight="18" />
+                        </ScrollViewer>
+                    </Border>
+                </Grid>
+            </Border>
+            <TextBlock x:Name="FooterNote" Grid.Row="5" Text="할당량은 삭제 시 확보되는 공간과 다를 수 있습니다." Style="{StaticResource CaptionStyle}" HorizontalAlignment="Right" />
+        </Grid>
+        </ScrollViewer>
+    </Grid>
+</Window>

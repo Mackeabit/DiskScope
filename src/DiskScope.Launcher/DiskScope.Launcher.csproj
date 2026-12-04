@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <RuntimeIdentifier>win-x64</RuntimeIdentifier>
+    <PlatformTarget>x64</PlatformTarget>
+    <RuntimeFrameworkVersion>10.0.14</RuntimeFrameworkVersion>
+    <SelfContained>true</SelfContained>
+    <UseAppHost>true</UseAppHost>
+    <PublishTrimmed>false</PublishTrimmed>
+    <PublishSingleFile>false</PublishSingleFile>
+    <ApplicationIcon>../DiskScope.App/Assets/DiskScope.ico</ApplicationIcon>
+    <ApplicationManifest>../DiskScope.App/app.manifest</ApplicationManifest>
+    <Version>1.0.0</Version>
+    <Product>DiskScope</Product>
+    <Description>DiskScope portable launcher</Description>
+  </PropertyGroup>
+</Project>

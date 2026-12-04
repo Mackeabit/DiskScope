@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/DiskScope.App/DiskScope.App.csproj" />
+    <Project Path="src/DiskScope.Core/DiskScope.Core.csproj" />
+    <Project Path="src/DiskScope.Launcher/DiskScope.Launcher.csproj" />
+    <Project Path="src/DiskScope.Windows/DiskScope.Windows.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/DiskScope.Verification/DiskScope.Verification.csproj" />
+  </Folder>
+</Solution>

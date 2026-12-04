@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+  <title>DiskScope — storage treemap and magnifier</title>
+  <rect x="8" y="8" width="240" height="240" rx="50" fill="#122b3d"/>
+  <rect x="30" y="30" width="105" height="196" rx="16" fill="#29b6b0"/>
+  <rect x="147" y="30" width="79" height="91" rx="16" fill="#568ee8"/>
+  <rect x="147" y="133" width="79" height="93" rx="16" fill="#f0b557"/>
+  <g fill="none" stroke="#122b3d" stroke-width="26" stroke-linecap="round">
+    <path d="m153 150 52 52"/><circle cx="117" cy="110" r="49"/>
+  </g>
+  <g fill="none" stroke="#fff" stroke-width="15" stroke-linecap="round">
+    <path d="m153 150 52 52"/><circle cx="117" cy="110" r="49"/>
+  </g>
+</svg>

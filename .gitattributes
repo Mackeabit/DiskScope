@@ -1,0 +1,7 @@
+# Normalize text files regardless of each clone's core.autocrlf setting.
+* text=auto
+
+# License notices are byte-exact copies of package files: some ship with LF, others with CRLF.
+# tools/collect-licenses.ps1 copies them unchanged on every publish, so they are stored as-is;
+# converting them would leave the copies "modified" after each publish.
+licenses/** -text

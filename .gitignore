@@ -1,0 +1,34 @@
+# Private interviews and local runtime state
+.codex/foundry/records/
+.codex/foundry/baseline.json
+.codex/foundry/sessions/
+.codex/foundry/*.lock
+.vs/
+**/bin/
+**/obj/
+artifacts/
+*.user
+*.suo
+*.pfx
+*.snk
+.env
+# Machine-specific Codex setup, private conversations and historical host reports
+/.codex/
+/.agents/
+/AGENTS.md
+/setup.ps1
+/setup.sh
+/docs/design.md
+/docs/environment.md
+/docs/implementation.md
+/docs/research.md
+/docs/cdrive-verification.md
+*.dmp
+*.log
+*.zip
+*.pdb
+.env.*
+!/.env.example
+
+# Machine-local backups and release staging
+/local/
